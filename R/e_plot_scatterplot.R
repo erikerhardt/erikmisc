@@ -6,6 +6,7 @@
 #' @param var_x                     a numeric or categorical variable name
 #' @param var_y                     a numeric variable name
 #' @param var_color                 factor or numeric color variable
+#' @param var_shape                 factor shape variable (defaults to var_color if \code{NULL})
 #' @param var_facet                 factor varibles (1 or 2) to facet by, (row facets, then column facets),
 #' @param text_title                text for title of plot to override default
 #' @param sw_print                  T/F whether to print table and display plot
@@ -16,6 +17,8 @@
 #' @param sw_corr_in_subtitle       T/F, calculate correlation and include in subtitle of plot?
 #' @param sw_var_x_name_str_wrap_width Width to wrap x-axis label
 #' @param sw_var_y_name_str_wrap_width Width to wrap y-axis label
+#' @param sw_shape                  A single-shape override of default, based on \code{pch} 0-25; make \code{var_shape = NULL}
+
 #'
 #' @return          a ggplot object
 #' @importFrom stats cor.test
@@ -38,6 +41,13 @@
 #'   , var_x     = "disp"
 #'   , var_y     = "mpg"
 #'   , var_color = "cyl"            # factor color
+#'   )
+#' e_plot_scatterplot(
+#'     dat_plot  = dat_mtcars_e
+#'   , var_x     = "disp"
+#'   , var_y     = "mpg"
+#'   , var_color = "cyl"            # factor color
+#'   , var_shape = "vs"             # factor shape
 #'   )
 #' e_plot_scatterplot(
 #'     dat_plot  = dat_mtcars_e
@@ -85,12 +95,20 @@
 #'   , var_y     = "mpg"
 #'   , var_color = "vs"             # factor color
 #'   )
+#' e_plot_scatterplot(
+#'     dat_plot  = dat_mtcars_e
+#'   , var_x     = "am"             # factor x
+#'   , var_y     = "mpg"
+#'   , var_color = "vs"             # factor color
+#'   , sw_shape  = 3                # specific shape for all points
+#'   )
 e_plot_scatterplot <-
   function(
     dat_plot                      = NULL
   , var_x                         = NULL
   , var_y                         = NULL
   , var_color                     = NULL
+  , var_shape                     = NULL
   , var_facet                     = NULL
   , text_title                    = NULL
   , sw_print                      = FALSE
@@ -101,13 +119,14 @@ e_plot_scatterplot <-
   , sw_corr_in_subtitle           = c(TRUE, FALSE)[1]
   , sw_var_x_name_str_wrap_width  = 1e5
   , sw_var_y_name_str_wrap_width  = 1e5
+  , sw_shape                      = NULL
   ) {
 
   # restrict dataset to complete observations for the selected variables
   dat_plot <-
     dat_plot |>
     dplyr::select(
-      tidyselect::all_of(c(var_x, var_y, var_color, var_facet))
+      tidyselect::all_of(c(var_x, var_y, var_color, var_shape, var_facet))
     ) |>
     tidyr::drop_na()
 
@@ -175,14 +194,22 @@ e_plot_scatterplot <-
 
   position_dodge_val <- position_dodge(0)
 
-  if (is.null(var_color)) {
+  if (is.null(var_color) & is.null(var_shape)) {
     p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]]))
   } else {
     if (inherits(dat_plot[[ var_color ]], "numeric") | inherits(dat_plot[[ var_color ]], "integer")) {
-      p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]]))
+      if (is.null(var_shape)) {
+        p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]]))
+      } else {
+        p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]], shape = .data[[var_shape]]))
+      }
     } else {
-      p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]], shape = .data[[var_color]]))
-      position_dodge_val <- position_dodge(0.6) # move them .05 to the left and right
+      if (is.null(var_shape)) {
+        p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]], shape = .data[[var_color]]))
+      } else {
+        p <- ggplot(dat_plot, aes(x = .data[[var_x]], y = .data[[var_y]], color = .data[[var_color]], shape = .data[[var_shape]]))
+      }
+      position_dodge_val <- position_dodge(0.6) # move them 0.3 to the left and right
     }
 
     if (is.null(text_title)) {
@@ -192,7 +219,11 @@ e_plot_scatterplot <-
   p <- p + theme_bw()
 
   if (inherits(dat_plot[[ var_x ]], "numeric") | inherits(dat_plot[[ var_x ]], "integer")) {
-    p <- p + geom_point()
+    if (is.null(sw_shape)) {
+      p <- p + geom_point()
+    } else {
+      p <- p + geom_point(shape = sw_shape)
+    }
     p <- p + stat_ellipse(aes(color = NULL, shape = NULL), type = "t", segments = 101, color = "black", linetype = 2, alpha = 0.5)  # , level = 0.80
   } else {
     # plot a reference line for the global mean (assuming no groups)
@@ -202,7 +233,11 @@ e_plot_scatterplot <-
     p <- p + geom_violin(width = 0.2, alpha = 0.25, position = position_dodge_val)
     p <- p + geom_boxplot(width = 0.2, alpha = 0.25, position = position_dodge_val)
     # points for observed data
-    p <- p + geom_point(position = position_jitter(width = 0.1, height = 0), alpha = 1) #, position = position_dodge_val)
+    if (is.null(sw_shape)) {
+      p <- p + geom_point(position = position_jitter(width = 0.1, height = 0), alpha = 1) #, position = position_dodge_val)
+    } else {
+      p <- p + geom_point(position = position_jitter(width = 0.1, height = 0), alpha = 1, shape = sw_shape) #, position = position_dodge_val)
+    }
     # diamond at mean for each group
     p <- p + stat_summary(fun = mean, geom = "point", shape = 18, size = 5,
                           alpha = 0.8, position = position_dodge_val) # color = "red",

@@ -9,6 +9,7 @@ e_plot_scatterplot(
   var_x = NULL,
   var_y = NULL,
   var_color = NULL,
+  var_shape = NULL,
   var_facet = NULL,
   text_title = NULL,
   sw_print = FALSE,
@@ -18,7 +19,8 @@ e_plot_scatterplot(
   sw_smooth_by_var_color_se = c(TRUE, FALSE)[1],
   sw_corr_in_subtitle = c(TRUE, FALSE)[1],
   sw_var_x_name_str_wrap_width = 1e+05,
-  sw_var_y_name_str_wrap_width = 1e+05
+  sw_var_y_name_str_wrap_width = 1e+05,
+  sw_shape = NULL
 )
 }
 \arguments{
@@ -29,6 +31,8 @@ e_plot_scatterplot(
 \item{var_y}{a numeric variable name}
 
 \item{var_color}{factor or numeric color variable}
+
+\item{var_shape}{factor shape variable (defaults to var_color if \code{NULL})}
 
 \item{var_facet}{factor varibles (1 or 2) to facet by, (row facets, then column facets),}
 
@@ -49,6 +53,8 @@ e_plot_scatterplot(
 \item{sw_var_x_name_str_wrap_width}{Width to wrap x-axis label}
 
 \item{sw_var_y_name_str_wrap_width}{Width to wrap y-axis label}
+
+\item{sw_shape}{A single-shape override of default, based on \code{pch} 0-25; make \code{var_shape = NULL}}
 }
 \value{
 \if{html}{\out{<div class="sourceCode">}}\preformatted{     a ggplot object
@@ -73,6 +79,13 @@ e_plot_scatterplot(
   , var_x     = "disp"
   , var_y     = "mpg"
   , var_color = "cyl"            # factor color
+  )
+e_plot_scatterplot(
+    dat_plot  = dat_mtcars_e
+  , var_x     = "disp"
+  , var_y     = "mpg"
+  , var_color = "cyl"            # factor color
+  , var_shape = "vs"             # factor shape
   )
 e_plot_scatterplot(
     dat_plot  = dat_mtcars_e
@@ -119,5 +132,12 @@ e_plot_scatterplot(
   , var_x     = "am"             # factor x
   , var_y     = "mpg"
   , var_color = "vs"             # factor color
+  )
+e_plot_scatterplot(
+    dat_plot  = dat_mtcars_e
+  , var_x     = "am"             # factor x
+  , var_y     = "mpg"
+  , var_color = "vs"             # factor color
+  , sw_shape  = 3                # specific shape for all points
   )
 }
