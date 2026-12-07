@@ -34,7 +34,7 @@
 #' fit <- lm(mpg ~ cyl + disp + hp + gear, data = erikmisc::dat_mtcars_e)
 #' e_plot_lm_diagnostics(fit)
 #' mod <- stats::formula(mpg ~ cyl + disp + hp + gear)
-#' fit <- lm(mod, data = dat_mtcars_e)
+#' fit <- lm(mod, data = erikmisc::dat_mtcars_e)
 #' e_plot_lm_diagnostics(fit)
 e_plot_lm_diagnostics <-
   function(
